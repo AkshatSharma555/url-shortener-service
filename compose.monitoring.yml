@@ -1,0 +1,9 @@
+services:
+  url-shortener-service:
+    networks:
+      scrape:
+        aliases: [shortener-normal]
+networks:
+  scrape:
+    external: true
+    name: atlas05_normal

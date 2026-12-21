@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:15-alpine@sha256:a8e042598834300dfaa17a54f695b87b7f25d3490433bbbe2ef3bffbb9747f24
+    environment:
+      POSTGRES_USER: atlas_test
+      POSTGRES_DB: atlas_test_${ATLAS_TEST_RUN:?}
+      POSTGRES_PASSWORD: ${TEST_SECRET:?}
+    ports: ["127.0.0.1::5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U atlas_test -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+  cache:
+    image: redis:7-alpine@sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541
+    environment:
+      REDISCLI_AUTH: ${TEST_SECRET:?}
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --requirepass \"$$REDISCLI_AUTH\""]
+    ports: ["127.0.0.1::6379"]
+    tmpfs: [/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

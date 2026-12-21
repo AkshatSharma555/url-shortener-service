@@ -1,273 +1,77 @@
-# URL Shortener Microservice
+# URL Shortener Service
 
-A production-grade, highly scalable, and independently deployable URL Shortener Microservice built with **TypeScript, Node.js, Fastify, PostgreSQL (Neon), and Redis (Upstash)**. Designed following industry-standard microservice patterns, featuring robust containerization, automated CI/CD pipelines, and zero-downtime architecture.
-
----
-
-##  Live Demo & Documentation
-- **Live Base URL:** [https://url-shortener-service-ur3h.onrender.com](https://url-shortener-service-ur3h.onrender.com)
-- **Interactive Swagger Documentation:** [https://url-shortener-service-ur3h.onrender.com/docs](https://url-shortener-service-ur3h.onrender.com/docs)
-- **Health Check Endpoint:** [https://url-shortener-service-ur3h.onrender.com/health](https://url-shortener-service-ur3h.onrender.com/health)
-
----
-
-##  Key Features
-
-- **High-Performance Routing:** Powered by **Fastify** for lightning-fast request parsing and low overhead compared to Express.
-- **Secure Shortening:** Generates collision-resistant Base62 short hashes for clean URLs.
-- **Distributed Rate Limiting:** Implements Redis-backed rate-limiting to prevent API abuse and DDoS attacks.
-- **Redis Caching Layer:** Caches resolved URLs to reduce database load and ensure sub-millisecond redirection latency.
-- **Robust Persistence:** Utilizes **Prisma ORM** with **PostgreSQL** for type-safe database operations and relational integrity.
-- **API Key Security:** Protected endpoints enforced via secure `x-api-key` header authorization.
-- **Observability & Logging:** Structured JSON logging (via Pino) with unique request ID tracking (`reqId`) for distributed tracing.
-- **OpenAPI / Swagger UI:** Auto-generated, interactive API documentation with dynamic environment-aware server targets.
-- **Production Containerization:** Multi-stage Docker build optimized with Alpine Linux, OpenSSL compatibility, and non-root security.
-- **Automated CI/CD:** Integrated via **GitHub Actions** running automated integration tests with live service containers on every push.
-
----
-
-##  Tech Stack
-
-- **Runtime & Language:** Node.js (v22), TypeScript
-- **Framework:** Fastify
-- **Database & ORM:** PostgreSQL (Neon), Prisma ORM
-- **Cache & Rate Limiter:** Redis (Upstash), `ioredis`, `@fastify/rate-limit`
-- **Documentation:** `@fastify/swagger`, `@fastify/swagger-ui`
-- **Testing:** Vitest
-- **DevOps & CI/CD:** Docker, Docker Compose, GitHub Actions, Render Cloud
-
----
-
-## 🏗️ System Architecture
-
-```
-Consumer Applications / Clients
-          │
-          │ HTTPS REST API (CORS enabled)
-          ▼
-┌─────────────────────────┐
-| URL Shortener Microservice|
-| Fastify + TypeScript    |
-└────┬───────────────┬────┘
-     │               │
-     │ Read/Write    │ Cache & Rate Limit
-     ▼               ▼
-PostgreSQL       Redis Cache
- Database         & Counter
-```
-
-The service is fully stateless and built for horizontal scalability behind any standard load balancer.
-
- Project StructurePlaintexturl-shortener-service/
-
-├── .github/
-│   └── workflows/        # GitHub Actions CI pipeline configs
-├── prisma/
-│   └── schema.prisma     # Database schema and models
-├── src/
-│   ├── core/             # Core configurations (Redis, errors, etc.)
-│   ├── modules/          # Feature-based domains (urls, health)
-│   ├── app.ts            # Fastify application builder & plugins
-│   └── server.ts         # Server bootstrap & lifecycle listener
-├── tests/
-│   └── integration/      # Vitest integration test suites
-├── Dockerfile            # Multi-stage production container setup
-├── docker-compose.yml    # Local multi-container orchestration
-└── tsconfig.json         # TypeScript compiler configurations
-
-
-## 🔌 API Endpoints
-
-**Base URL:** `/api/v1`
-
-| Method | Endpoint | Description | Auth Required |
-|---|---|---|---|
-| `POST` | `/api/v1/urls` | Create a short URL | Yes (`x-api-key`) |
-| `GET` | `/api/v1/urls/:code` | Retrieve original URL metadata | No |
-| `GET` | `/api/v1/urls/:code/analytics` | Fetch click counts and analytics | Yes (`x-api-key`) |
-| `DELETE` | `/api/v1/urls/:id` | Delete a short URL record | Yes (`x-api-key`) |
-| `GET` | `/:code` | Fast public redirect to the original URL | No |
-| `GET` | `/health` | Service health check | No |
-| `GET` | `/docs` | Interactive Swagger UI documentation | No |
-
----
-
-## 📂 Project Structure
+Akshat Sharma's standalone Fastify and TypeScript service for creating, managing and resolving time-limited links. PostgreSQL is authoritative. Redis gates requests and mirrors destinations. No external monitoring installation is required.
 
 ```text
-url-shortener-service/
-├── .github/
-│   └── workflows/
-│       └── ...              # GitHub Actions CI/CD workflows
-│
-├── prisma/
-│   └── schema.prisma        # Database schema and models
-│
-├── src/
-│   ├── core/                # Core configuration and infrastructure
-│   │   ├── config/
-│   │   ├── errors/
-│   │   └── ...
-│   │
-│   ├── modules/             # Feature-based business domains
-│   │   ├── urls/
-│   │   └── health/
-│   │
-│   ├── app.ts               # Fastify application builder and plugins
-│   └── server.ts            # Server bootstrap and lifecycle
-│
-├── tests/
-│   └── integration/         # Vitest integration test suites
-│
-├── Dockerfile               # Multi-stage production container
-├── docker-compose.yml       # Local PostgreSQL & Redis orchestration
-├── tsconfig.json            # TypeScript compiler configuration
-├── package.json             # Project dependencies and scripts
-└── README.md                # Project documentation
+HTTP client -> API -> PostgreSQL via Prisma
+                   -> Redis admission and mirror
+Optional collector <- bearer /metrics + scoped JSONL
 ```
 
----
+## Docker quick start
 
-## Local Development Setup
+Use Docker Desktop with Linux containers, Compose v2+, and PowerShell 7.4+. For a fresh deployment only, verify short05 and its volumes are unused before creating credentials. For an existing installation retain its secrets. See [migration and rollback](docs/MIGRATION_05.md) for the retired atlas04 installation.
 
-### Prerequisites
-
-Make sure the following are installed:
-
-- [Node.js](https://nodejs.org/) `v20+`
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- Docker Compose
-- Git
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/AkshatSharma555/url-shortener-service.git
-cd url-shortener-service
+```powershell
+pwsh -File scripts/initialize-standalone.ps1
+docker compose --env-file .env.example -p short05 up -d --build --wait
+Invoke-RestMethod http://127.0.0.1:13001/ready
 ```
 
-### 2. Install Dependencies
+The migration job runs Prisma migrate deploy before HTTP startup. Back up and test restoration before applying migrations to existing data. Inspect migration history and pending SQL, verify DATABASE_URL and run the same deploy command with the local Prisma CLI for direct installs. Never reset an existing database. Stop with docker compose -p short05 stop.
 
-```bash
-npm install
+Keep .service-secrets private. app.env supplies API_KEY, DATABASE_URL and REDIS_URL. Match the database and Redis credentials to initialized stores. Separate files configure server credentials and the metrics bearer. APP_PORT defaults to 13001. Set PUBLIC_BASE_URL for public links and CORS_ORIGINS for exact authorized frontend origins. If unavailable, inspect compose ps, migration exit code, credentials and port ownership. Redis admission failure returns 503. Avoid printing resolved configuration.
+
+For optional [Atlas Observability](https://github.com/AkshatSharma555/atlas-observability) integration use the [telemetry contract](docs/OBSERVABILITY_CONTRACT.md). After creating the internal atlas05_normal network through the monitoring stack, run docker compose --env-file .env.example -p short05 -f docker-compose.yml -f compose.monitoring.yml up -d. Scrape shortener-normal:3000/metrics with the dedicated bearer. Mount only short05_url_logs read-only. SERVICE_LOG_FILE enables optional file output. TELEMETRY_ENV and SERVICE_INSTANCE identify the deployment. No backend credentials belong in collectors.
+
+## Local use
+
+
+Use Node 22, npm ci and npx prisma generate. See [.env.example](.env.example) and [runtime configuration](docs/CURRENT_ARCHITECTURE.md). Provide your own local API key, initialized PostgreSQL and Redis. Never commit actual environment files. The existing migration defines the required schema. Batch 03 needs no schema changes.
+
+Run `npm run dev` for local development or `npm run build` followed by `npm start` for compiled execution. Direct startup defaults to loopback port 3000. Both stores must connect. Open [/docs](http://127.0.0.1:3000/docs) locally for Swagger or use `/docs/json`. The root serves a static information page.
+
+## API
+
+All /api/v1/urls operations require the administrative x-api-key header. Use synthetic data in disposable environments. The default shared limit is five requests per minute per peer IP. Respect Retry-After on 429.
+
+| Method | Path | Behavior |
+|---|---|---|
+| POST | /api/v1/urls | Create, 201. Optional alias and expiresAt. Conflict 409. |
+| GET | /api/v1/urls | List, 200. Example query `?page=1&limit=20&search=example&status=active`. |
+| GET | /api/v1/urls/:code | Read metadata, 200 including expired links. |
+| PATCH | /api/v1/urls/:code | Change originalUrl or expiresAt, 200. Null clears expiration. |
+| DELETE | /api/v1/urls/:code | Remove link, 204. |
+| GET | /:code | Public 302. Unknown 404, expired 410. |
+| GET | /health, /ready | Liveness and dependency readiness. |
+| GET | /metrics | Local by default. Optional dedicated bearer access. |
+
+Example creation body
+
+```json
+{
+  "originalUrl": "https://example.org/article",
+  "alias": "Article_01",
+  "expiresAt": "2035-01-01T00:00:00Z"
+}
 ```
 
-### 3. Configure Environment Variables
+Use a unique alias in shared testing. Codes are case-sensitive. Duplicate destinations are allowed. Management reads never count clicks. Set PUBLIC_BASE_URL to your external HTTP(S) prefix when behind a gateway. It must route the prefix to the service root.
 
-Create a `.env` file in the project root based on `.env.example`.
+Example 201 response excerpt
 
-Example:
-
-```env
-PORT=3000
-
-DATABASE_URL="postgresql://user:password@localhost:5432/url_shortener"
-
-REDIS_URL="redis://localhost:6379"
-
-API_KEY="your_super_secret_api_key"
-
-NODE_ENV="development"
+```json
+{"message":"URL shortened successfully","data":{"shortCode":"Article_01","clickCount":0,"shortUrl":"http://127.0.0.1:13001/Article_01"}}
 ```
 
-> Never commit the `.env` file or any production secrets to Git.
+Records also include id, originalUrl and UTC createdAt, updatedAt and expiresAt (nullable). Errors carry a stable error identifier, for example UNAUTHORIZED on 401. Handle invalid inputs (400), missing links (404), conflicts (409), expired redirects (410), throttling (429) and dependency failure (503). A single key administers all records. Use TLS and an ownership boundary before exposing this service beyond a trusted environment. See [current limitations](docs/SECURITY_AUDIT.md).
 
-### 4. Start Infrastructure Containers
+## Verification
 
-Start PostgreSQL and Redis using Docker Compose:
-
-```bash
-docker compose up -d
+```powershell
+.\node_modules\.bin\vitest.cmd run tests/config.test.ts tests/drivers.test.ts tests/backend.test.ts tests/containment.test.ts tests/product.test.ts tests/observability.test.ts tests/standalone.test.ts --maxWorkers=2
+.\node_modules\.bin\tsc.cmd --noEmit
+npm.cmd run build
 ```
 
-Verify that the containers are running:
-
-```bash
-docker compose ps
-```
-
-### 5. Run Database Migrations
-
-Apply the Prisma database migrations:
-
-```bash
-npx prisma migrate dev
-```
-
-Generate the Prisma Client:
-
-```bash
-npx prisma generate
-```
-
-### 6. Start the Development Server
-
-```bash
-npm run dev
-```
-
-The API will be available at:
-
-```text
-http://localhost:3000
-```
-
-Interactive Swagger API documentation:
-
-```text
-http://localhost:3000/docs
-```
-
----
-
-## Testing
-
-Run the automated integration test suite using Vitest:
-
-```bash
-npm test
-```
-
----
-
-## Docker
-
-### Build the Production Image
-
-```bash
-docker build -t url-shortener-service .
-```
-
-### Run the Container
-
-```bash
-docker run -p 3000:3000 --env-file .env url-shortener-service
-```
-
-The service will be available at:
-
-```text
-http://localhost:3000
-```
-
-### Docker Compose
-
-For local development with PostgreSQL and Redis:
-
-```bash
-docker compose up -d
-```
-
-Stop the containers:
-
-```bash
-docker compose down
-```
-
----
-
-## Author
-
-**Akshat Sharma**
-
-- GitHub: [@AkshatSharma555](https://github.com/AkshatSharma555)
+Run pwsh -NoProfile -File scripts/integration.ps1 in a fresh process for disposable integration tests. The unrestricted npm test command includes database writes. Keep test stores separate from the persistent local stack. See [test evidence](docs/TEST_REPORT.md) and [security review](docs/SECURITY_AUDIT.md).

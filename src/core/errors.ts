@@ -1,24 +1,18 @@
-import { FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+
+const messages: Record<number, string> = {
+  400: 'VALIDATION_FAILED', 401: 'UNAUTHORIZED', 403: 'FORBIDDEN', 404: 'URL_NOT_FOUND',
+  409: 'ALIAS_UNAVAILABLE', 410: 'URL_EXPIRED', 413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED_MEDIA_TYPE', 429: 'TOO_MANY_REQUESTS',
+  500: 'INTERNAL_SERVER_ERROR', 503: 'SERVICE_UNAVAILABLE',
+};
+
+export function failure(reply: FastifyReply, status: number) {
+  return reply.code(status).send({ error: messages[status] ?? 'REQUEST_FAILED' });
+}
 
 export function handleAppError(error: unknown, request: FastifyRequest, reply: FastifyReply) {
-  request.log.error(error);
-
-  // Zod Validation Error handling
-  if (error && typeof error === 'object' && 'validation' in error) {
-    return reply.status(400).send({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Request payload validation failed.',
-        details: error.validation
-      }
-    });
-  }
-
-  // Default Internal Server Error (Never leak stack traces in production)
-  return reply.status(500).send({
-    error: {
-      code: 'INTERNAL_SERVER_ERROR',
-      message: 'An unexpected error occurred on the server.'
-    }
-  });
+  const status = (error as { statusCode?: number })?.statusCode;
+  const code = typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599 ? status : 500;
+  if (code >= 500) request.log.error({ status: code, route: request.routeOptions.url }, 'Request failed');
+  return failure(reply, code);
 }
