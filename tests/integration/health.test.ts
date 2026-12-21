@@ -1,17 +1,16 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { FastifyInstance } from 'fastify';
-import { buildApp } from '../../src/app';
+import { disposableApp } from './disposable';
 
 describe('Health API Integration Tests', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
-    app = buildApp();
-    await app.ready();
+    app = await disposableApp();
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('should return 200 OK and valid JSON payload for /health', async () => {
@@ -21,7 +20,7 @@ describe('Health API Integration Tests', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    
+
     const payload = JSON.parse(response.payload);
     expect(payload.status).toBe('ok');
     expect(payload).toHaveProperty('timestamp');

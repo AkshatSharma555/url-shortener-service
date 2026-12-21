@@ -6,3 +6,13 @@ README.md
 docs
 *.log
 .DS_Store
+.env.*
+!.env.example
+*.env
+.atlas-secrets
+observability
+tests
+scripts
+.service-secrets
+archive
+.rollback-atlas04

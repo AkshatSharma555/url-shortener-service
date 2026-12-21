@@ -1,0 +1,85 @@
+name: short05
+x-local: &local
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: local
+    options: { max-size: "5m", max-file: "2" }
+
+services:
+  postgres:
+    <<: *local
+    image: postgres:15-alpine@sha256:a8e042598834300dfaa17a54f695b87b7f25d3490433bbbe2ef3bffbb9747f24
+    environment:
+      POSTGRES_USER: atlas
+      POSTGRES_DB: atlas_links
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres
+    secrets: [postgres]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [stores]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "atlas", "-d", "atlas_links"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    <<: *local
+    image: redis:7-alpine@sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541
+    command: ["redis-server", "/run/secrets/redis_conf"]
+    secrets: [redis_conf]
+    env_file: .service-secrets/redis.env
+    networks: [stores]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    build: { context: ., target: migration }
+    env_file: .service-secrets/app.env
+    networks: [stores]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  url-shortener-service:
+    <<: *local
+    build: { context: ., target: runner }
+    image: short05-api:local
+    init: true
+    stop_grace_period: 20s
+    ports: ["127.0.0.1:${APP_PORT:-13001}:3000"]
+    networks: [stores, local]
+    env_file: .service-secrets/app.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      NODE_ENV: production
+      TELEMETRY_ENV: normal
+      SERVICE_INSTANCE: shortener-1
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:${APP_PORT:-13001}}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-5}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      METRICS_TOKEN_FILE: /run/secrets/metrics
+      SERVICE_LOG_FILE: /app/logs/service.jsonl
+    secrets: [metrics]
+    volumes: [url_logs:/app/logs]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+networks:
+  stores: {internal: true}
+  local: {}
+volumes:
+  pgdata: {}
+  redisdata: {}
+  url_logs: {}
+secrets:
+  postgres: {file: .service-secrets/postgres}
+  redis_conf: {file: .service-secrets/redis.conf}
+  metrics: {file: .service-secrets/metrics}

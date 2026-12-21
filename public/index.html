@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>URL Shortener · Service information</title>
+  <style>
+    body{margin:0;background:#f2f6f5;color:#142e31;font:1rem/1.6 system-ui,sans-serif}
+    main{max-width:40rem;margin:10vh auto;padding:2rem}
+    small{color:#106353;letter-spacing:.13em;font-weight:700}
+    h1{font-size:clamp(2rem,7vw,3.4rem);letter-spacing:-.05em;line-height:1.1}
+    dl{margin:2rem 0;border-top:2px solid #156c5e}
+    dt{margin-top:1rem;font:600 1rem monospace;color:#105b4d}
+    dd{margin:.25rem 0 1rem;padding-bottom:1rem;border-bottom:1px solid #c4d5d0}
+    footer{font-size:.85rem;color:#496268}
+  </style>
+</head>
+<body><main>
+  <small>HTTP API · V1</small>
+  <h1>URL Shortener</h1>
+  <p>Create and manage short links with custom names and optional expiration dates.</p>
+  <dl>
+    <dt>/api/v1/urls</dt><dd>Link management requires an API key.</dd>
+    <dt>GET /{code}</dt><dd>Open a public short link to reach its destination.</dd>
+    <dt>GET /health</dt><dd>Check service liveness.</dd>
+  </dl>
+  <footer>Fault injection is disabled. AI diagnostics are disabled.</footer>
+</main></body>
+</html>

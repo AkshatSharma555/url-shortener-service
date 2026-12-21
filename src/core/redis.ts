@@ -1,15 +1,13 @@
 import Redis from 'ioredis';
+import { readConfig } from './config';
 
-const redisUrl = process.env.REDIS_URL;
-
-if (!redisUrl) {
-  throw new Error('CRITICAL: REDIS_URL environment variable is missing.');
-}
-
-export const redis = new Redis(redisUrl, {
-  maxRetriesPerRequest: null,
-});
-
-redis.on('error', (err) => {
-  console.error('Redis connection error:', err);
+export const redis = new Redis(readConfig().REDIS_URL, {
+  lazyConnect: true,
+  connectTimeout: 2000,
+  commandTimeout: 1500,
+  socketTimeout: 3000,
+  enableOfflineQueue: false,
+  autoResendUnfulfilledCommands: false,
+  maxRetriesPerRequest: 0,
+  retryStrategy: attempt => attempt <= 5 ? Math.min(250 * attempt, 1000) : null,
 });
