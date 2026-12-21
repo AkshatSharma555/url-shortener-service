@@ -1,3 +1,8 @@
+# v1.0.0 release verification
+
+Run 50786272438 applied migrations but both integration suites rejected a query-bearing database URL before creating clients. CI now uses one query-free loopback database URL, explicit test mode for Vitest, a TCP PostgreSQL health check and Redis 7. Disposable target guards are unchanged. See [PR #1](https://github.com/AkshatSharma555/url-shortener-service/pull/1) for the hosted result.
+
+Local verification passed 132 isolated tests across seven files and 5 integration tests across two files, zero skipped or failed. PowerShell did not expand a literal wildcard, so the corrected vitest.cmd run used the seven explicit top-level test paths and --maxWorkers=2. pwsh -NoProfile -File scripts/integration.ps1 verified temporary stores and removed them. Local tsc.cmd --noEmit, npm run build, npm audit and npm audit --omit=dev passed with zero advisories. Both Compose configs validated. Checked tracked credentials and whitespace. Batch 05 counts below predate monitoring test extraction. No fault experiments or image rebuilds were needed.
 # Release update
 
 The [release inventory](MIGRATION_05.md) supersedes the deployment and publication plans below. short05 and obs05 are active. The atlas04 containers were retired with all seven volumes preserved. Monitoring configuration and its two static checks moved to atlas-observability. Historical test counts refer to the pre-extraction suites.

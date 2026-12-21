@@ -1,3 +1,15 @@
+# v1.0.0 handoff
+
+[PR #1](https://github.com/AkshatSharma555/url-shortener-service/pull/1) tracks integration into main. The release records below are the source of the final tag, integrated SHA and hosted checks. A tag is valid only after its release gates pass.
+
+| Repository | Release | Integration contract |
+|---|---|---|
+| [URL Shortener](https://github.com/AkshatSharma555/url-shortener-service) | [v1.0.0](https://github.com/AkshatSharma555/url-shortener-service/releases/tag/v1.0.0) | Administrative API key, public rate-limited redirects, authoritative PostgreSQL and Redis admission |
+| [Observability](https://github.com/AkshatSharma555/atlas-observability) | [v1.0.0](https://github.com/AkshatSharma555/atlas-observability/releases/tag/v1.0.0) | Shared Prometheus and Loki, dedicated scrape tokens and scoped JSON logs |
+
+The independent private lab uses disposable stores, explicit authorization, bounded external proxy interventions and separate evidence. Do not publish its artifacts. For Authentication, retain separate data ownership, typed configuration, bounded dependency access, migration before readiness, shutdown hooks and isolated CI. Agree on issuer, audience, subject, permissions, failure policy and key rotation before replacing administrative access. Preserve public redirect behavior. Reuse /health, /ready, authenticated /metrics, stable service/environment/instance labels and log-only request IDs. Never log identity credentials or use user IDs as labels.
+
+Release verification found short05 and obs05 healthy, seven retired stack volumes intact and no active lab. Local operation does not establish production security or capacity. Review TLS, backups, ownership, alerts, image scanning and secret rotation before deployment.
 # Release update
 
 The [release inventory](MIGRATION_05.md) supersedes the deployment and publication plans below. short05 and obs05 are active. The atlas04 containers were retired with all seven volumes preserved. Monitoring configuration and its two static checks moved to atlas-observability. Historical test counts refer to the pre-extraction suites.

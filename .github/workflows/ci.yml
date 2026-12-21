@@ -9,6 +9,8 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:5432/testdb'
 
     # Disposable GitHub-hosted services only
     services:
@@ -21,13 +23,13 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d testdb"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
 
       redis:
-        image: redis:alpine
+        image: redis:7-alpine
         ports:
           - 6379:6379
         options: >-
@@ -55,15 +57,13 @@ jobs:
 
     - name: Migrate ephemeral CI database
       run: npx prisma migrate deploy
-      env:
-        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/testdb?schema=public'
 
-    - name: Run Integration Tests
+    - name: Run isolated and integration tests
       run: npm run test
       env:
         API_KEY: 'test_secret_key_123'
-        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/testdb?schema=public'
-        REDIS_URL: 'redis://localhost:6379'
+        NODE_ENV: test
+        REDIS_URL: 'redis://127.0.0.1:6379'
 
     - run: ./node_modules/.bin/tsc --noEmit
     - name: Build Project
